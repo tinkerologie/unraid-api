@@ -20,15 +20,14 @@ All AI coding agents must follow these steps.
 
 1. Find the GitHub issue before you write code or create a pull request (PR).
 2. Use the official issue form. Use `01-bug-report.yml` for a bug or `02-enhancement-request.yml` for an enhancement.
-3. Make sure the issue has a CodeRabbit Coding Plan (`@coderabbitai plan`). Read the approved plan. Follow it.
-4. Create a branch for the issue. Use `feat/<issue-id>-<description>` or `fix/<issue-id>-<description>`. Do not commit to `main`.
-5. Record user-facing or architecture changes under `## [Unreleased]` in `CHANGELOG.md`.
-6. Run all local test, lint, format, and type checks before you commit. Correct all errors and warnings.
-7. Use `.github/PULL_REQUEST_TEMPLATE.md`. Complete each field. Link the issue as specified in **Issue and Pull Request Governance**. Complete the Pre-Submission Governance checklist. Paste the terminal output from the checks.
-8. Open the PR as a draft (`gh pr create --draft`).
-9. Wait for all CI checks on the draft PR to pass.
-10. Complete the required verification. Then mark the PR as ready for review (`gh pr ready`).
-11. Review and resolve all CodeRabbit and GitHub Copilot comments. Check that Codecov shows zero errors, zero warnings, and no decrease in coverage.
+3. Create a branch for the issue. Use `feat/<issue-id>-<description>` or `fix/<issue-id>-<description>`. Do not commit to `main`.
+4. Record user-facing or architecture changes under `## [Unreleased]` in `CHANGELOG.md`.
+5. Run all local test, lint, format, and type checks before you commit. Correct all errors and warnings.
+6. Use `.github/PULL_REQUEST_TEMPLATE.md`. Complete each field. Link the issue as specified in **Issue and Pull Request Governance**. Complete the Pre-Submission Governance checklist. Paste the terminal output from the checks.
+7. Open the PR as a draft (`gh pr create --draft`).
+8. Wait for all CI checks on the draft PR to pass.
+9. Complete the required verification. Then mark the PR as ready for review (`gh pr ready`).
+10. Review and resolve all GitHub Copilot comments. Check that Codecov shows zero errors, zero warnings, and no decrease in coverage.
 
 
 ## Executable Verification Commands
@@ -179,7 +178,6 @@ These rules apply to each contributor, including AI coding agents. The full org-
 1. **Issue first.** Open an issue with the bug or enhancement template before you open a pull
    request. Use `[Bug]:` or `[Enhancement]:`, followed by a space and the title.
    The labeler adds `bug` or `enhancement` when it can identify the issue type.
-   CodeRabbit then adds a Coding Plan to the issue. Follow that plan.
    The labeler skips issues with `question`, `duplicate`, `invalid`, `wontfix`, or `no-type`.
    It does not add a type label again if a maintainer removed it.
 2. **Link the issue.** In **Related Issues**, use `Closes #<number>`, `Fixes #<number>`, or
