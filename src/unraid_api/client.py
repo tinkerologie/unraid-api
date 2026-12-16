@@ -1582,12 +1582,14 @@ class UnraidClient:
                         duration
                     }
                     boot {
-                        id name device size temp type
+                        id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     bootDevices {
                         id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     parities {
                         id idx name device size status type temp
@@ -2589,12 +2591,14 @@ class UnraidClient:
                         duration
                     }
                     boot {
-                        id name device size temp type
+                        id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     bootDevices {
                         id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     parities {
                         id idx name device size status type temp
@@ -2921,10 +2925,12 @@ class UnraidClient:
                     boot {
                         id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     bootDevices {
                         id name device size status type temp
                         fsSize fsUsed fsFree fsType
+                        numReads numWrites numErrors
                     }
                     disks {
                         id idx name device size status type temp

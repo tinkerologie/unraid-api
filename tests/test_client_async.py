@@ -3379,6 +3379,81 @@ class TestTypedGetArrayMethod:
                 assert result.parityCheckStatus.estimated == 1800
                 assert "duration" in captured_queries[0]
 
+    async def test_typed_get_array_boot_status_and_io_counters(self) -> None:
+        """typed_get_array preserves boot/bootDevices status, errors, and null temp."""
+        from unraid_api.models import UnraidArray
+
+        boot_payload = {
+            "id": "disk:boot",
+            "name": "flash",
+            "device": "sdf",
+            "size": 7833600,
+            "temp": None,
+            "type": "FLASH",
+            "status": "DISK_OK",
+            "fsSize": 8005947,
+            "fsUsed": 2705428,
+            "fsFree": 5300519,
+            "fsType": "vfat",
+            "numReads": 0,
+            "numWrites": 0,
+            "numErrors": 0,
+        }
+        captured_queries: list[str] = []
+
+        async def capture(url: object, **kwargs: object) -> CallbackResult:
+            body = kwargs.get("json") if isinstance(kwargs.get("json"), dict) else {}
+            captured_queries.append(body.get("query", ""))
+            return CallbackResult(
+                status=200,
+                payload={
+                    "data": {
+                        "array": {
+                            "state": "STARTED",
+                            "capacity": {
+                                "kilobytes": {"total": 1000, "used": 400, "free": 600}
+                            },
+                            "parityCheckStatus": {
+                                "status": "IDLE",
+                                "progress": 0,
+                                "running": False,
+                                "paused": False,
+                                "errors": 0,
+                            },
+                            "boot": boot_payload,
+                            "bootDevices": [boot_payload],
+                            "parities": [],
+                            "disks": [],
+                            "caches": [],
+                        }
+                    }
+                },
+            )
+
+        async with aiointercept(mock_external_urls=True) as m:
+            m.get("http://unraid.test/graphql", status=400)
+            m.post("http://unraid.test/graphql", callback=capture)
+
+            async with UnraidClient(
+                "unraid.test", "test-key", verify_ssl=False
+            ) as client:
+                result = await client.typed_get_array()
+
+                assert isinstance(result, UnraidArray)
+                assert result.boot is not None
+                assert len(result.bootDevices) == 1
+                for disk in (result.boot, result.bootDevices[0]):
+                    assert disk.status == "DISK_OK"
+                    assert disk.is_healthy is True
+                    assert disk.numReads == 0
+                    assert disk.numWrites == 0
+                    assert disk.numErrors == 0
+                    assert disk.temp is None
+
+                assert len(captured_queries) == 1
+                assert "boot {" in captured_queries[0]
+                assert "bootDevices {" in captured_queries[0]
+
 
 class TestTypedGetArrayParityErrors:
     """Tests for the parity error count fallback in typed_get_array."""

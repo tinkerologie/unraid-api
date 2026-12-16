@@ -7,6 +7,10 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `typed_get_array()`, `get_array_status()`, and `get_array_disks()` now select `status`, `numReads`, `numWrites`, and `numErrors` for `boot` and `bootDevices`. This populates boot disk health and error counts ([#193](https://github.com/tinkerologie/unraid-api/issues/193)).
+
 ## [1.16.1] - 2026-11-28
 
 ### Changed

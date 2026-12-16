@@ -14,6 +14,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 from graphql import (
+    DocumentNode,
+    FieldNode,
     GraphQLSchema,
     OperationDefinitionNode,
     build_schema,
@@ -172,19 +174,48 @@ async def test_api_key_variables_are_unchanged() -> None:
     assert result == {"apiKey": {"create": {}, "update": {}, "delete": True}}
 
 
+def _selected_fields(document: DocumentNode, *path: str) -> set[str]:
+    """Return the direct field names selected at a GraphQL path."""
+    operation = next(
+        d for d in document.definitions if isinstance(d, OperationDefinitionNode)
+    )
+    selections = operation.selection_set.selections
+    for segment in path:
+        field = next(
+            s
+            for s in selections
+            if isinstance(s, FieldNode) and s.name.value == segment
+        )
+        assert field.selection_set is not None
+        selections = field.selection_set.selections
+    return {s.name.value for s in selections if isinstance(s, FieldNode)}
+
+
 async def test_array_queries_match_upstream_schema(schema: GraphQLSchema) -> None:
-    """typed_get_array and get_array_status validate against upstream schema."""
+    """Array readers validate against the upstream schema and select boot fields."""
+    expected_boot_fields = {"status", "numReads", "numWrites", "numErrors"}
     client = UnraidClient("unraid.test", "test-key")
     client.query = AsyncMock(return_value={"array": {}})  # type: ignore[method-assign]
 
     await client.typed_get_array()
     array_query, errors_query = (c.args[0] for c in client.query.call_args_list)
-    assert validate(schema, parse(array_query)) == []
+    array_doc = parse(array_query)
+    assert validate(schema, array_doc) == []
     assert "duration" in array_query
+    assert expected_boot_fields <= _selected_fields(array_doc, "array", "boot")
+    assert expected_boot_fields <= _selected_fields(array_doc, "array", "bootDevices")
     assert validate(schema, parse(errors_query)) == []
     assert "sbSyncErrs" in errors_query
 
     await client.get_array_status()
-    doc2 = parse(client.query.call_args.args[0])
-    assert validate(schema, doc2) == []
+    status_doc = parse(client.query.call_args.args[0])
+    assert validate(schema, status_doc) == []
     assert "duration" in client.query.call_args.args[0]
+    assert expected_boot_fields <= _selected_fields(status_doc, "array", "boot")
+    assert expected_boot_fields <= _selected_fields(status_doc, "array", "bootDevices")
+
+    await client.get_array_disks()
+    disks_doc = parse(client.query.call_args.args[0])
+    assert validate(schema, disks_doc) == []
+    assert expected_boot_fields <= _selected_fields(disks_doc, "array", "boot")
+    assert expected_boot_fields <= _selected_fields(disks_doc, "array", "bootDevices")
