@@ -7,6 +7,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-16
+
 ### Fixed
 
 - `typed_get_array()`, `get_array_status()`, and `get_array_disks()` now select `status`, `numReads`, `numWrites`, and `numErrors` for `boot` and `bootDevices`. This populates boot disk health and error counts ([#193](https://github.com/tinkerologie/unraid-api/issues/193)).
@@ -608,7 +610,8 @@ Return dict/list for flexible access:
 - `PhysicalDisk`
 - `Notification`, `NotificationOverview`
 
-[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.1...HEAD
+[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.2...HEAD
+[1.16.2]: https://github.com/tinkerologie/unraid-api/compare/v1.16.1...v1.16.2
 [1.16.1]: https://github.com/tinkerologie/unraid-api/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/tinkerologie/unraid-api/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/tinkerologie/unraid-api/compare/v1.15.0...v1.15.1
