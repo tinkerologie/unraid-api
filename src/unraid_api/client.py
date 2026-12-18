@@ -1420,6 +1420,14 @@ class UnraidClient:
         for every network interface on the server (bridges, NICs, veth
         pairs, loopback).
 
+        Note:
+            Each call makes the server do a full rescan of all network
+            interfaces, including Docker ``veth*`` and ``br-*`` interfaces.
+            The cost increases with the number of interfaces.
+            ``get_network_interfaces()`` causes a second rescan. A combined
+            GraphQL request does not share the rescan, because this is a
+            server-side limitation. See "Network Query Cost" in UNRAIDAPI.md.
+
         Returns:
             List of NetworkMetrics models, one per interface.
 
@@ -5050,6 +5058,14 @@ class UnraidClient:
     async def get_network_interfaces(self) -> list[dict[str, Any]]:
         """Get detailed network interface configuration.
 
+        Note:
+            Each call makes the server do a full rescan of all network
+            interfaces, including Docker ``veth*`` and ``br-*`` interfaces.
+            The cost increases with the number of interfaces.
+            ``get_network_metrics()`` causes a second rescan. A combined
+            GraphQL request does not share the rescan, because this is a
+            server-side limitation. See "Network Query Cost" in UNRAIDAPI.md.
+
         Returns:
             List of raw interface dicts with address, DHCP, VLAN, and link state data.
 
@@ -5091,6 +5107,11 @@ class UnraidClient:
         self,
     ) -> list[InfoNetworkInterface]:
         """Get detailed network interfaces as typed Pydantic models.
+
+        Note:
+            This method calls ``get_network_interfaces()`` and has the same
+            server cost. Each call makes the server do a full rescan of all
+            network interfaces.
 
         Returns:
             List of InfoNetworkInterface instances.
