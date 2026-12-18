@@ -9,6 +9,7 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Apply ASD-STE100 Issue 9 to `README.md`. Remove emojis from `README.md`.
 - The `get_network_metrics()`, `get_network_interfaces()`, and `typed_get_network_interfaces()` docstrings and `UNRAIDAPI.md` now tell you that each call makes the server rescan all network interfaces. A combined request for both fields does not share the rescan. This is a server-side limitation ([#197](https://github.com/tinkerologie/unraid-api/issues/197)).
 
 ## [1.16.2] - 2026-12-16

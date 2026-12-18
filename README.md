@@ -5,17 +5,17 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![codecov](https://codecov.io/gh/tinkerologie/unraid-api/graph/badge.svg?token=QY61Z24GNZ)](https://codecov.io/gh/tinkerologie/unraid-api)
 
-An async Python client library for the Unraid GraphQL API.
+This library is an async Python client for the Unraid GraphQL API.
 
 ## Features
 
-- 🔄 **Async/await** - Built with `aiohttp` for non-blocking operations
-- 🏠 **Home Assistant ready** - Accepts external `aiohttp.ClientSession` for integration
-- 🔒 **Secure by design** - GraphQL variables, no string interpolation
-- 📦 **Typed** - Full type hints with `py.typed` marker (PEP 561)
-- 🧩 **Pydantic models** - Structured response parsing
-- 🔌 **SSL auto-discovery** - Handles Unraid's "No", "Yes", and "Strict" SSL modes
-- ⚡ **Redirect handling** - Supports myunraid.net remote access
+- **Async/await**: The client uses `aiohttp`. Operations do not block the event loop.
+- **Home Assistant support**: The client accepts an external `aiohttp.ClientSession`.
+- **Security**: The client sends values as GraphQL variables. It does not put values into query strings.
+- **Type hints**: The package has full type hints and a `py.typed` marker (PEP 561).
+- **Pydantic models**: The models parse the response data into typed objects.
+- **SSL discovery**: The client finds the correct URL for the Unraid "No", "Yes", and "Strict" SSL modes.
+- **Redirects**: The client follows redirects to myunraid.net for remote access.
 
 ## Installation
 
@@ -107,16 +107,18 @@ async with UnraidClient(host, api_key) as client:
     await client.spin_down_disk("disk:1")
 ```
 
-For an encrypted array, replace `start_array()` above with
-`start_array(decryption_password=password)` or
-`start_array(decryption_keyfile=keyfile_contents)`.
+To start an encrypted array, replace `start_array()` in the example above with one of these calls:
+
+- `start_array(decryption_password=password)`
+- `start_array(decryption_keyfile=keyfile_contents)`
+
 Give the keyfile contents as a data URL or as raw base64. Use HTTPS with certificate verification.
 For private certificates, configure system trust roots, `SSL_CERT_FILE`, or `SSL_CERT_DIR`.
 
 Configure the canonical HTTPS hostname and port.
-For an encrypted start, the client skips HTTP discovery and ignores cached destinations.
-It rejects HTTP destinations and redirects to a different server or port before it sends decryption values.
-It checks certificate trust even if you supply a session.
+For an encrypted start, the client does not do HTTP discovery and does not use cached destinations.
+Before the client sends decryption values, it rejects HTTP destinations and redirects to a different server or port.
+The client checks certificate trust also when you supply a session.
 
 ### Session Injection (Home Assistant)
 
@@ -153,7 +155,7 @@ async with UnraidClient(host, api_key) as client:
         print(f"Array state: {data['state']}")
 ```
 
-A subscription raises `UnraidTimeoutError` after `timeout * 10` seconds without a message. The default is 300 seconds. This can occur on a quiet server for infrequent events such as notifications or UPS changes. Catch the exception. Then reconnect.
+A subscription raises `UnraidTimeoutError` after `timeout * 10` seconds without a message. The default is 300 seconds. This can occur on a quiet server for events that do not occur frequently, for example notifications or UPS changes. Catch the exception. Then connect again.
 
 ## Pydantic Models
 
@@ -206,52 +208,55 @@ async with UnraidClient(host, api_key) as client:
 
 | Method | Description |
 |--------|-------------|
-| `test_connection()` | Test if server is reachable |
-| `get_version()` | Get Unraid and API version |
-| `supports_standby_safe_temperature_metrics(version=None)` | `True` for API >= 4.37.6. The helper returns `False` for unknown versions. |
-| `get_server_info()` | Get server info for device registration |
-| `query(query, variables)` | Execute GraphQL query |
-| `mutate(mutation, variables)` | Execute GraphQL mutation |
+| `test_connection()` | Tests the connection to the server. |
+| `get_version()` | Gets the Unraid version and the API version. |
+| `supports_standby_safe_temperature_metrics(version=None)` | Returns `True` for API 4.37.6 and later. Returns `False` for unknown versions. |
+| `get_server_info()` | Gets the server data for device registration. |
+| `query(query, variables)` | Runs a GraphQL query. |
+| `mutate(mutation, variables)` | Runs a GraphQL mutation. |
 
 #### High-Level Typed Methods (Pydantic Models)
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `get_system_metrics()` | `SystemMetrics` | CPU, memory, temperature, power, uptime |
-| `get_system_metrics_safe()` | `SystemMetrics` | Same as above but omits temperature sensors to avoid waking sleeping disks |
-| `typed_get_array()` | `UnraidArray` | Array state, capacity, disks |
-| `typed_get_containers()` | `list[DockerContainer]` | All Docker containers |
-| `typed_get_containers_safe()` | `list[DockerContainer]` | Same as above but omits expensive fields (container sizes, mounts, network settings) — use for frequent polling |
-| `typed_get_vms()` | `list[VmDomain]` | All virtual machines |
-| `typed_get_ups_devices()` | `list[UPSDevice]` | UPS devices with battery info |
-| `typed_get_shares()` | `list[Share]` | User shares with usage |
-| `get_notification_overview()` | `NotificationOverview` | Notification counts |
-| `typed_get_vars()` | `Vars` | System configuration variables |
-| `typed_get_registration()` | `Registration` | License information |
-| `typed_get_services()` | `list[Service]` | System services status |
-| `typed_get_flash()` | `Flash` | Flash drive info |
-| `typed_get_owner()` | `Owner` | Owner information |
-| `typed_get_plugins()` | `list[Plugin]` | Installed API plugins |
-| `typed_get_docker_networks()` | `list[DockerNetwork]` | Docker networks |
-| `typed_get_log_files()` | `list[LogFile]` | Available log files |
-| `typed_get_cloud()` | `Cloud` | ⚠️ **Deprecated** — Cloud status |
-| `typed_get_connect()` | `Connect` | ⚠️ **Deprecated** — Connect configuration |
-| `typed_get_remote_access()` | `RemoteAccess` | ⚠️ **Deprecated** — Remote access settings |
-| `get_container_update_statuses()` | `list[ContainerUpdateStatus]` | Docker container update availability |
-| `get_ups_configuration()` | `UPSConfiguration` | UPS hardware/software configuration |
-| `get_display_settings()` | `DisplaySettings` | Display and temperature settings |
-| `get_docker_port_conflicts()` | `DockerPortConflicts` | Docker LAN port conflicts |
-| `get_temperature_metrics()` | `TemperatureMetrics` | Temperature sensors, thresholds, summary |
-| `get_network_metrics()` | `list[NetworkMetrics]` | Per-interface network throughput, packet, error counters (API 4.35.0+) |
+| `get_system_metrics()` | `SystemMetrics` | CPU, memory, temperature, power, and uptime. |
+| `get_system_metrics_safe()` | `SystemMetrics` | Same as `get_system_metrics()`, but without temperature sensors. This method does not wake disks that are in standby. |
+| `typed_get_array()` | `UnraidArray` | Array state, capacity, and disks. |
+| `typed_get_containers()` | `list[DockerContainer]` | All Docker containers. |
+| `typed_get_containers_safe()` | `list[DockerContainer]` | Same as `typed_get_containers()`, but without the expensive fields (container sizes, mounts, and network settings). Use this method for frequent polling. |
+| `typed_get_vms()` | `list[VmDomain]` | All virtual machines. |
+| `typed_get_ups_devices()` | `list[UPSDevice]` | UPS devices with battery data. |
+| `typed_get_shares()` | `list[Share]` | User shares with usage. |
+| `get_notification_overview()` | `NotificationOverview` | Notification counts. |
+| `typed_get_vars()` | `Vars` | System configuration variables. |
+| `typed_get_registration()` | `Registration` | License data. |
+| `typed_get_services()` | `list[Service]` | Status of the system services. |
+| `typed_get_flash()` | `Flash` | Flash drive data. |
+| `typed_get_owner()` | `Owner` | Owner data. |
+| `typed_get_plugins()` | `list[Plugin]` | Installed API plugins. |
+| `typed_get_docker_networks()` | `list[DockerNetwork]` | Docker networks. |
+| `typed_get_log_files()` | `list[LogFile]` | Available log files. |
+| `typed_get_cloud()` | `Cloud` | **Deprecated.** Cloud status. |
+| `typed_get_connect()` | `Connect` | **Deprecated.** Connect configuration. |
+| `typed_get_remote_access()` | `RemoteAccess` | **Deprecated.** Remote access settings. |
+| `get_container_update_statuses()` | `list[ContainerUpdateStatus]` | Available updates for Docker containers. |
+| `get_ups_configuration()` | `UPSConfiguration` | UPS hardware and software configuration. |
+| `get_display_settings()` | `DisplaySettings` | Display and temperature settings. |
+| `get_docker_port_conflicts()` | `DockerPortConflicts` | Docker LAN port conflicts. |
+| `get_temperature_metrics()` | `TemperatureMetrics` | Temperature sensors, limits, and summary. |
+| `get_network_metrics()` | `list[NetworkMetrics]` | Throughput, packet, and error counters for each network interface (API 4.35.0+). |
 
 #### Standby-safe temperature metrics
 
-Unraid API >= 4.37.6 respects disk standby when reading `metrics.temperature`
-or streaming `systemMetricsTemperature`. Earlier APIs wake sleeping disks.
-At setup, call `check_compatibility()` (or `get_version()`) once and pass the
-result to `supports_standby_safe_temperature_metrics(version)`. For `ha-unraid`
-and other consumers, a `True` result allows polling `get_system_metrics()` and
-enabling temperature sensors. Otherwise use `get_system_metrics_safe()`.
+Unraid API 4.37.6 and later do not wake disks in standby when they read
+`metrics.temperature` or stream `systemMetricsTemperature`. Earlier API versions wake these disks.
+
+Do these steps at setup:
+
+1. Call `check_compatibility()` or `get_version()` one time.
+2. Give the result to `supports_standby_safe_temperature_metrics(version)`.
+3. If the result is `True`, poll `get_system_metrics()`. Consumers such as `ha-unraid` can also enable temperature sensors.
+4. If the result is `False`, poll `get_system_metrics_safe()`.
 
 ```python
 version = await client.check_compatibility()
@@ -261,166 +266,172 @@ else:
     metrics = await client.get_system_metrics_safe()
 ```
 
-The helper compares only the API version, fails closed on unknown versions and
-does not cache. Recheck the version after reconnecting or upgrading the API plugin.
-Use `get_array_disks()` for polling. Do not poll `get_physical_disks()`. On API 4.37.6, the query wakes disks even with `include_smart=False`. See [unraid/api#2105](https://github.com/unraid/api/issues/2105).
+The helper compares only the API version. It returns `False` for unknown versions and does not keep a cache.
+Check the version again after you connect again or upgrade the API plugin.
+Use `get_array_disks()` for polling. Do not poll `get_physical_disks()`. On API 4.37.6, the query wakes disks also with `include_smart=False`. See [unraid/api#2105](https://github.com/unraid/api/issues/2105).
 
-`restart_container()` returns raw `docker.restart` data on the native path or
-`docker.start` data on the fallback path. Its `delay` argument applies only to
-the fallback. If introspection fails, the permissive capability policy lets the client try a native restart.
-`typed_get_vms()` requests `uuid` when introspection confirms support. With an unknown schema, it omits `uuid` so it can list VMs.
+`restart_container()` returns raw `docker.restart` data on the native path. On the fallback path, it returns `docker.start` data.
+Its `delay` argument applies only to the fallback path. If introspection fails, the permissive capability policy lets the client try a native restart.
+`typed_get_vms()` requests `uuid` when introspection confirms support. If the schema is unknown, it does not request `uuid`, so that it can list the VMs.
 
-Unraid API 4.37.8 and later refuse schema introspection unless you enable the developer sandbox. The client treats `INTROSPECTION_DISABLED` as a current schema. It assumes support for all fields outside `RETIRED_FIELDS`, so it requests VM UUIDs. If the Docker or VM service fails, the reader raises `UnraidAPIError`.
+Unraid API 4.37.8 and later refuse schema introspection when the developer sandbox is off. The client then uses the current schema. It assumes support for all fields that are not in `RETIRED_FIELDS`, so it requests VM UUIDs. If the Docker or VM service fails, the reader raises `UnraidAPIError`.
 
-Plugin and language installs modify the server. Follow their returned operation
-with `subscribe_plugin_install_updates(operation.id)`. `remove_array_disk()`
-emits `DeprecationWarning` and rejects servers without the retired mutation.
+Plugin and language installs change the server. To monitor the operation that the install returns, use `subscribe_plugin_install_updates(operation.id)`.
+`remove_array_disk()` emits `DeprecationWarning`. It rejects servers that do not have the retired mutation.
 Use the Unraid Core storage workflow.
 
 #### Raw Data Methods
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `get_array_status()` | `dict` | Array state and capacity |
-| `get_disks()` | `list[dict]` | Physical disks |
-| `get_shares()` | `list[dict]` | User shares |
-| `get_containers()` | `list[dict]` | Docker containers |
-| `get_vms()` | `list[dict]` | Virtual machines |
-| `get_ups_status()` | `list[dict]` | UPS devices |
-| `get_notifications()` | `dict` | Raw notification overview and list |
-| `typed_get_notifications()` | `list[Notification]` | One filtered page of notifications, with normalized timestamps. The reader skips malformed items. It raises `UnraidAPIError` if the page is missing or invalid. |
-| `get_parity_history()` | `list[dict]` | Parity check history |
-| `get_services()` | `list[dict]` | System services |
-| `get_plugins()` | `list[dict]` | Installed plugins |
-| `get_docker_networks()` | `list[dict]` | Docker networks |
-| `get_log_files()` | `list[dict]` | Log files |
-| `get_log_file(path)` | `dict` | Log file contents |
+| `get_array_status()` | `dict` | Array state and capacity. |
+| `get_disks()` | `list[dict]` | Physical disks. |
+| `get_shares()` | `list[dict]` | User shares. |
+| `get_containers()` | `list[dict]` | Docker containers. |
+| `get_vms()` | `list[dict]` | Virtual machines. |
+| `get_ups_status()` | `list[dict]` | UPS devices. |
+| `get_notifications()` | `dict` | Raw notification overview and list. |
+| `typed_get_notifications()` | `list[Notification]` | One filtered page of notifications, with normalized timestamps. The reader ignores malformed items. It raises `UnraidAPIError` if the page is missing or not valid. |
+| `get_parity_history()` | `list[dict]` | Parity check history. |
+| `get_services()` | `list[dict]` | System services. |
+| `get_plugins()` | `list[dict]` | Installed plugins. |
+| `get_docker_networks()` | `list[dict]` | Docker networks. |
+| `get_log_files()` | `list[dict]` | Log files. |
+| `get_log_file(path)` | `dict` | Contents of a log file. |
 
 #### Control Methods
 
 | Method | Description |
 |--------|-------------|
-| `start_container(id)` | Start Docker container |
-| `stop_container(id)` | Stop Docker container |
-| `restart_container(id)` | Native restart when the API supports it. Otherwise, stop, wait, and start. |
-| `start_vm(id)` | Start VM |
-| `stop_vm(id)` | Stop VM (graceful) |
-| `force_stop_vm(id)` | Force stop VM |
-| `pause_vm(id)` | Pause VM |
-| `resume_vm(id)` | Resume paused VM |
-| `start_array(decryption_password=..., decryption_keyfile=...)` | Start the array. An encrypted array can use a password or keyfile contents (data URL or base64). |
-| `stop_array()` | Stop disk array |
+| `start_container(id)` | Starts a Docker container. |
+| `stop_container(id)` | Stops a Docker container. |
+| `restart_container(id)` | Uses the native restart if the API supports it. If not, stops the container, waits, and starts it. |
+| `start_vm(id)` | Starts a VM. |
+| `stop_vm(id)` | Stops a VM correctly (graceful shutdown). |
+| `force_stop_vm(id)` | Stops a VM immediately. |
+| `pause_vm(id)` | Pauses a VM. |
+| `resume_vm(id)` | Resumes a paused VM. |
+| `start_array(decryption_password=..., decryption_keyfile=...)` | Starts the array. For an encrypted array, use a password or the keyfile contents (data URL or base64). |
+| `stop_array()` | Stops the disk array. |
 | `remove_array_disk(id)` | Deprecated. Use the Unraid Core storage workflow. |
-| `install_plugin(url, name=..., forced=...)` | Install plugin software. Returns `PluginInstallOperation`. |
-| `install_language(url, name=..., forced=...)` | Install a language pack from its URL. Returns `PluginInstallOperation`. |
-| `start_parity_check(correct)` | Start parity check |
-| `pause_parity_check()` | Pause parity check |
-| `resume_parity_check()` | Resume parity check |
-| `cancel_parity_check()` | Cancel parity check |
-| `spin_up_disk(id)` | Spin up the disk |
-| `spin_down_disk(id)` | Spin down the disk |
-| `update_container(id)` | Update container to latest image |
-| `update_containers(ids)` | Update selected containers (API 4.35.0+) |
-| `update_all_containers()` | Update each container with a pending update (API 4.35.0+) |
-| `update_container_autostart(entries)` | Update container autostart configuration (API 4.37.0+) |
-| `refresh_docker_digests()` | Re-check remote image digests ("check for updates", API 4.35.0+) |
+| `install_plugin(url, name=..., forced=...)` | Installs plugin software. Returns `PluginInstallOperation`. |
+| `install_language(url, name=..., forced=...)` | Installs a language pack from its URL. Returns `PluginInstallOperation`. |
+| `start_parity_check(correct)` | Starts a parity check. |
+| `pause_parity_check()` | Pauses the parity check. |
+| `resume_parity_check()` | Resumes the parity check. |
+| `cancel_parity_check()` | Cancels the parity check. |
+| `spin_up_disk(id)` | Spins up the disk. |
+| `spin_down_disk(id)` | Spins down the disk. |
+| `update_container(id)` | Updates the container to the latest image. |
+| `update_containers(ids)` | Updates the selected containers (API 4.35.0+). |
+| `update_all_containers()` | Updates each container that has an available update (API 4.35.0+). |
+| `update_container_autostart(entries)` | Updates the autostart configuration of the containers (API 4.37.0+). |
+| `refresh_docker_digests()` | Checks the remote image digests again ("check for updates", API 4.35.0+). |
 
 #### Subscription Methods (WebSocket)
 
 | Method | Yields | Description |
 |--------|--------|-------------|
-| `subscribe(subscription, variables)` | `dict` | Generic GraphQL subscription (async generator) |
-| `subscribe_container_stats(container_id)` | `DockerContainerStats` | Real-time Docker container resource metrics |
-| `subscribe_cpu_metrics()` | `CpuMetrics` | CPU usage per-core and total |
-| `subscribe_cpu_telemetry()` | `CpuTelemetryMetrics` | CPU power and temperature |
-| `subscribe_memory_metrics()` | `MemoryMetrics` | System memory usage |
-| `subscribe_ups_updates()` | `dict` | UPS state changes (raw) |
-| `subscribe_array_updates()` | `ArraySubscriptionUpdate` | Array state and capacity changes |
-| `subscribe_temperature_metrics()` | `TemperatureMetrics` | Temperature sensor updates |
-| `subscribe_network_metrics()` | `list[NetworkMetrics]` | Per-interface network metrics (API 4.35.0+) |
+| `subscribe(subscription, variables)` | `dict` | Generic GraphQL subscription (async generator). |
+| `subscribe_container_stats(container_id)` | `DockerContainerStats` | Real-time resource metrics for a Docker container. |
+| `subscribe_cpu_metrics()` | `CpuMetrics` | CPU usage for each core and in total. |
+| `subscribe_cpu_telemetry()` | `CpuTelemetryMetrics` | CPU power and temperature. |
+| `subscribe_memory_metrics()` | `MemoryMetrics` | System memory usage. |
+| `subscribe_ups_updates()` | `dict` | Changes to the UPS state (raw). |
+| `subscribe_array_updates()` | `ArraySubscriptionUpdate` | Changes to the array state and capacity. |
+| `subscribe_temperature_metrics()` | `TemperatureMetrics` | Updates from the temperature sensors. |
+| `subscribe_network_metrics()` | `list[NetworkMetrics]` | Metrics for each network interface (API 4.35.0+). |
 
 ### Models
 
 #### System Models
-- `ServerInfo` - Server info for HA device registration
-- `SystemInfo` - System information
-- `SystemMetrics` - CPU, memory, temperature, power, uptime metrics (includes `TemperatureMetrics`)
-- `Vars` - System configuration variables
-- `Registration` - License/registration info
-- `Flash` - Flash drive information
-- `Owner` - Server owner info
+
+- `ServerInfo`: Server data for Home Assistant device registration.
+- `SystemInfo`: System data.
+- `SystemMetrics`: CPU, memory, temperature, power, and uptime metrics. Includes `TemperatureMetrics`.
+- `Vars`: System configuration variables.
+- `Registration`: License and registration data.
+- `Flash`: Flash drive data.
+- `Owner`: Server owner data.
 
 #### Storage Models
-- `UnraidArray` - Array state and disks
-- `ArrayDisk` - Individual array disk
-- `ArrayCapacity` - Capacity calculations
-- `PhysicalDisk` - Physical disk details (serialNum, firmwareRevision, partitions)
-- `DiskPartition` - Disk partition info (name, fsType, size)
-- `Share` - User share with usage and comment
 
-#### Docker/VM Models
-- `DockerContainer` - Container with ports, state, mounts, Tailscale, template ports
-- `DockerNetwork` - Docker network configuration
-- `VmDomain` - Virtual machine (id, name, state, optional uuid)
-- `TailscaleStatus` - Tailscale hostname, DNS name, and online status
-- `ContainerTemplatePort` - Template port configuration
-- `ContainerUpdateStatus` - Container update availability
-- `DockerPortConflicts` - Port conflict detection
+- `UnraidArray`: Array state and disks.
+- `ArrayDisk`: One array disk.
+- `ArrayCapacity`: Capacity calculations.
+- `PhysicalDisk`: Physical disk details (serialNum, firmwareRevision, partitions).
+- `DiskPartition`: Disk partition data (name, fsType, size).
+- `Share`: User share with usage and comment.
+
+#### Docker and VM Models
+
+- `DockerContainer`: Container with ports, state, mounts, Tailscale, and template ports.
+- `DockerNetwork`: Docker network configuration.
+- `VmDomain`: Virtual machine (id, name, state, and optional uuid).
+- `TailscaleStatus`: Tailscale hostname, DNS name, and online status.
+- `ContainerTemplatePort`: Template port configuration.
+- `ContainerUpdateStatus`: Available updates for a container.
+- `DockerPortConflicts`: Port conflicts.
 
 #### Service Models
-- `Service` - System service status
-- `UPSDevice` - UPS with battery/power info
-- `UPSConfiguration` - UPS hardware/software configuration
-- `Plugin` - Installed plugin info
-- `LogFile` - Log file metadata
-- `LogFileContent` - Log file contents
-- `DisplaySettings` - Display and temperature threshold settings
-- `KeyFile` - Registration key file location and contents
+
+- `Service`: Status of a system service.
+- `UPSDevice`: UPS with battery and power data.
+- `UPSConfiguration`: UPS hardware and software configuration.
+- `Plugin`: Data for an installed plugin.
+- `LogFile`: Log file metadata.
+- `LogFileContent`: Log file contents.
+- `DisplaySettings`: Display settings and temperature limits.
+- `KeyFile`: Location and contents of the registration key file.
 
 #### Network Models (Deprecated)
 
-- `Cloud` - Unraid Connect cloud status *(deprecated — removed from live API)*
-- `Connect` - Connect configuration *(deprecated — removed from live API)*
-- `RemoteAccess` - Remote access settings *(deprecated — removed from live API)*
+The live API does not have these models now.
+
+- `Cloud`: Unraid Connect cloud status. Deprecated.
+- `Connect`: Connect configuration. Deprecated.
+- `RemoteAccess`: Remote access settings. Deprecated.
 
 #### Notification Models
-- `Notification` - System notification (with link, type, formattedTimestamp)
-- `NotificationOverview` - Notification counts
-- `NotificationOverviewCounts` - Per-importance notification counts
+
+- `Notification`: System notification (with link, type, and formattedTimestamp).
+- `NotificationOverview`: Notification counts.
+- `NotificationOverviewCounts`: Notification counts for each importance level.
 
 #### Subscription Models
-- `CpuCore` - Per-core CPU usage (percentTotal, percentUser, percentSystem, percentIdle, percentNice, percentIrq, percentGuest, percentSteal)
-- `CpuMetrics` - CPU usage with per-core breakdown
-- `CpuTelemetryMetrics` - CPU power and temperature
-- `MemoryUtilization` - Full memory data (total, used, free, available, active, buffcache, swap)
-- `MemoryMetrics` - System memory total/used/free
-- `ArraySubscriptionUpdate` - Array state and capacity updates
-- `DockerContainerStats` - Real-time container resource metrics
-- `TemperatureMetrics` - Temperature sensors with summary and per-sensor data
-- `TemperatureSensor` - Individual sensor with reading, thresholds, and status helpers
-- `TemperatureReading` - Temperature value, unit, and status
-- `TemperatureSummary` - Average, hottest, coolest, warning/critical counts
-- `SensorType` - Enum: CPU_PACKAGE, CPU_CORE, DISK, NVME, CUSTOM
-- `TemperatureUnit` - Enum: CELSIUS, FAHRENHEIT
-- `TemperatureStatus` - Enum: NORMAL, WARNING, CRITICAL, UNKNOWN
+
+- `CpuCore`: CPU usage for one core (percentTotal, percentUser, percentSystem, percentIdle, percentNice, percentIrq, percentGuest, percentSteal).
+- `CpuMetrics`: CPU usage, with data for each core.
+- `CpuTelemetryMetrics`: CPU power and temperature.
+- `MemoryUtilization`: All memory data (total, used, free, available, active, buffcache, and swap).
+- `MemoryMetrics`: Total, used, and free system memory.
+- `ArraySubscriptionUpdate`: Updates to the array state and capacity.
+- `DockerContainerStats`: Real-time resource metrics for a container.
+- `TemperatureMetrics`: Temperature sensors with a summary and data for each sensor.
+- `TemperatureSensor`: One sensor with its reading, limits, and status helpers.
+- `TemperatureReading`: Temperature value, unit, and status.
+- `TemperatureSummary`: Average, hottest, coolest, and the number of warning and critical sensors.
+- `SensorType`: Enum. CPU_PACKAGE, CPU_CORE, DISK, NVME, CUSTOM.
+- `TemperatureUnit`: Enum. CELSIUS, FAHRENHEIT.
+- `TemperatureStatus`: Enum. NORMAL, WARNING, CRITICAL, UNKNOWN.
 
 ### Exceptions
 
 | Exception | Parent | Description |
 |-----------|--------|-------------|
-| `UnraidAPIError` | `Exception` | Base exception for all API errors |
-| `UnraidConnectionError` | `UnraidAPIError` | Connection failures |
-| `UnraidSSLError` | `UnraidConnectionError` | SSL certificate verification failures |
-| `UnraidAuthenticationError` | `UnraidAPIError` | Authentication failures (invalid API key) |
-| `UnraidTimeoutError` | `UnraidAPIError` | Request timeout |
+| `UnraidAPIError` | `Exception` | Base exception for all API errors. |
+| `UnraidConnectionError` | `UnraidAPIError` | Connection failures. |
+| `UnraidSSLError` | `UnraidConnectionError` | SSL certificate verification failures. |
+| `UnraidAuthenticationError` | `UnraidAPIError` | Authentication failures (API key not valid). |
+| `UnraidTimeoutError` | `UnraidAPIError` | Request timeout. |
 
-**Note:** `UnraidSSLError` inherits from `UnraidConnectionError`, so it can be caught with either exception type for backwards compatibility.
+**Note:** `UnraidSSLError` is a subclass of `UnraidConnectionError`. You can catch it with each of the two exception types. This keeps backward compatibility.
 
 ## Requirements
 
-- Python 3.11 or later, tested on 3.11–3.15
-- Unraid 7.2.4+ with latest Unraid API
-- API key with appropriate permissions
+- Python 3.11 or later. The project tests Python 3.11 to 3.15.
+- Unraid 7.2.4 or later, with the latest Unraid API.
+- An API key with the necessary permissions.
 
 ## Development
 
@@ -443,14 +454,15 @@ uv run mypy src/
 
 ## License
 
-Apache License 2.0 - see [LICENSE](LICENSE) for details. Earlier releases use the MIT license. See [NOTICE](NOTICE).
+Apache License 2.0. See [LICENSE](LICENSE) for details. Earlier releases use the MIT license. See [NOTICE](NOTICE).
 
 ## Contributing
 
-Contributions welcome! Please make sure:
-1. Write tests first (TDD)
-2. No linting errors (`ruff check . && mypy src/`)
-3. GraphQL variables used (no string interpolation)
+We accept contributions. Before you send a contribution, do these steps:
+
+1. Write the tests first (TDD).
+2. Make sure that `ruff check . && mypy src/` shows no errors.
+3. Use GraphQL variables. Do not put values into query strings.
 
 ## Links
 
@@ -460,5 +472,5 @@ Contributions welcome! Please make sure:
 
 ## Domain and architecture
 
-Use [GLOSSARY.md](GLOSSARY.md) for project terms. Find architecture decisions and links to their sources in
+Use [GLOSSARY.md](GLOSSARY.md) for project terms. To find architecture decisions and links to their sources, see
 [docs/adr/README.md](docs/adr/README.md).
