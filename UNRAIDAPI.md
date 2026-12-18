@@ -2,7 +2,7 @@
 
 > **API Version:** 4.37.x+
 > **Unraid Version:** 7.3.x+
-> **Last Updated:** September 2026
+> **Last Updated:** December 2026
 
 This reference describes the Unraid GraphQL API. It uses information from the official [unraid/api](https://github.com/unraid/api) repository.
 
@@ -1394,6 +1394,28 @@ query {
   network { accessUrls { type name ipv4 ipv6 } }
 }
 ```
+
+### Network Query Cost
+
+The `metrics { network { … } }` and `networkInterfaces { … }` queries are
+expensive for the server. Each resolver calls `networkInterfaces()` from
+`systeminformation` without arguments, which does a full rescan of all
+network interfaces. On Linux, a rescan starts approximately 20 processes
+for each interface. The rescan includes Docker `veth*` and `br-*`
+interfaces, so the cost increases with the number of interfaces.
+
+The server does not share the rescan between the two resolvers:
+
+- The resolvers do not have a per-request or short-lived cache.
+- `systeminformation` 5.x uses its internal interface cache only when the
+  caller sets `rescan` to `false`. The server does not set it.
+- When one GraphQL request contains both root fields, the server resolves
+  them in parallel. Each resolver does its own rescan.
+
+A caller that polls both fields makes the server enumerate each interface
+two times for each poll. One combined request does not prevent this. The
+library cannot remove this cost because it is a server-side limitation.
+Poll these fields less frequently on servers with many interfaces.
 
 ---
 
