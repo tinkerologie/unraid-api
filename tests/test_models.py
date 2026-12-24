@@ -2280,7 +2280,7 @@ class TestUPSConfiguration:
             customUpsCable=None,
             upsType=None,
             device=None,
-            overrideUpsCapacity=False,
+            overrideUpsCapacity=750,
             batteryLevel=10,
             minutes=5,
             timeout=0,
@@ -2292,10 +2292,21 @@ class TestUPSConfiguration:
         )
 
         assert config.upsCable == "usb"
+        assert config.overrideUpsCapacity == 750
+        assert type(config.overrideUpsCapacity) is int
         assert config.batteryLevel == 10
         assert config.minutes == 5
         assert config.killUps is False
         assert config.upsName == "ups"
+
+    def test_ups_config_override_capacity_zero_and_none(self) -> None:
+        """Test UPSConfiguration accepts 0 and None for overrideUpsCapacity."""
+        from unraid_api.models import UPSConfiguration
+
+        zero_cfg = UPSConfiguration(overrideUpsCapacity=0)
+        assert zero_cfg.overrideUpsCapacity == 0
+        assert type(zero_cfg.overrideUpsCapacity) is int
+        assert UPSConfiguration(overrideUpsCapacity=None).overrideUpsCapacity is None
 
     def test_ups_config_defaults(self) -> None:
         """Test UPSConfiguration with default values."""
@@ -2305,6 +2316,7 @@ class TestUPSConfiguration:
 
         assert config.service is None
         assert config.upsCable is None
+        assert config.overrideUpsCapacity is None
         assert config.batteryLevel is None
 
 

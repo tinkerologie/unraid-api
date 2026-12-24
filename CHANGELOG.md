@@ -7,6 +7,10 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `UPSConfiguration.overrideUpsCapacity` now uses `int | None` instead of `bool | None` to match the Unraid GraphQL schema (`Int`). Calling `get_ups_configuration()` no longer raises a validation error when the server has an integer override configured ([#200](https://github.com/tinkerologie/unraid-api/issues/200)).
+
 ### Changed
 
 - Apply ASD-STE100 Issue 9 to `README.md`. Remove emojis from `README.md`.
