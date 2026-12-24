@@ -7,6 +7,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.16.3] - 2026-12-24
+
 ### Fixed
 
 - `UPSConfiguration.overrideUpsCapacity` now uses `int | None` instead of `bool | None` to match the Unraid GraphQL schema (`Int`). Calling `get_ups_configuration()` no longer raises a validation error when the server has an integer override configured ([#200](https://github.com/tinkerologie/unraid-api/issues/200)).
@@ -619,7 +621,8 @@ Return dict/list for flexible access:
 - `PhysicalDisk`
 - `Notification`, `NotificationOverview`
 
-[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.2...HEAD
+[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.3...HEAD
+[1.16.3]: https://github.com/tinkerologie/unraid-api/compare/v1.16.2...v1.16.3
 [1.16.2]: https://github.com/tinkerologie/unraid-api/compare/v1.16.1...v1.16.2
 [1.16.1]: https://github.com/tinkerologie/unraid-api/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/tinkerologie/unraid-api/compare/v1.15.1...v1.16.0
