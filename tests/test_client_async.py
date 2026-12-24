@@ -5502,7 +5502,7 @@ class TestGetUpsConfigurationMethod:
                             "customUpsCable": None,
                             "upsType": "usb",
                             "device": "/dev/usb/hiddev0",
-                            "overrideUpsCapacity": False,
+                            "overrideUpsCapacity": 750,
                             "batteryLevel": 10,
                             "minutes": 5,
                             "timeout": 0,
@@ -5525,6 +5525,8 @@ class TestGetUpsConfigurationMethod:
                 assert result.service == "apcupsd"
                 assert result.upsCable == "usb"
                 assert result.device == "/dev/usb/hiddev0"
+                assert result.overrideUpsCapacity == 750
+                assert type(result.overrideUpsCapacity) is int
                 assert result.batteryLevel == 10
                 assert result.minutes == 5
                 assert result.killUps is False

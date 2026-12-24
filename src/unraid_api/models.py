@@ -2254,7 +2254,7 @@ class UPSConfiguration(UnraidBaseModel):
         customUpsCable: Custom cable type if applicable.
         upsType: UPS type.
         device: UPS device path.
-        overrideUpsCapacity: Whether to override UPS capacity.
+        overrideUpsCapacity: Override UPS capacity value (in watts or VA).
         batteryLevel: Battery level threshold for shutdown.
         minutes: Minutes threshold for shutdown.
         timeout: Timeout value.
@@ -2271,7 +2271,7 @@ class UPSConfiguration(UnraidBaseModel):
     customUpsCable: str | None = None
     upsType: str | None = None
     device: str | None = None
-    overrideUpsCapacity: bool | None = None
+    overrideUpsCapacity: int | None = None
     batteryLevel: int | None = None
     minutes: int | None = None
     timeout: int | None = None
