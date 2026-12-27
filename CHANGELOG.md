@@ -7,6 +7,10 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `UnraidClient.subscribe()` and `_ws_connect_and_init()` now raise `UnraidConnectionError` on `aiohttp.ClientError` and `ConnectionError` (for example, `ClientConnectionResetError` when the server closes a WebSocket connection). Subscription cleanup also logs `ws.close()` errors at the debug level so that transport errors do not propagate ([#203](https://github.com/tinkerologie/unraid-api/issues/203)).
+
 ## [1.16.3] - 2026-12-24
 
 ### Fixed

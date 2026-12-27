@@ -365,14 +365,34 @@ class TestSubscribeErrors:
         assert ws.closed
 
     async def test_send_error_during_handshake(self, ws_client: UnraidClient) -> None:
-        """Test a connection_init send failure keeps the error and closes the socket."""
+        """Test connection_init send error raises UnraidConnectionError and closes."""
         ws = MockWebSocket([])
-        ws.send_str = AsyncMock(side_effect=ConnectionResetError("reset"))  # type: ignore[method-assign]
+        reset_err = ConnectionResetError("reset")
+        ws.send_str = AsyncMock(side_effect=reset_err)  # type: ignore[method-assign]
         ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
 
-        with pytest.raises(ConnectionResetError, match="reset"):
+        with pytest.raises(UnraidConnectionError, match="reset") as exc_info:
             async for _ in ws_client.subscribe("subscription { test }"):
                 pass
+        assert exc_info.value.__cause__ is reset_err
+        assert ws.closed
+
+    async def test_receive_error_during_handshake(
+        self, ws_client: UnraidClient
+    ) -> None:
+        """Test transport error waiting for ack raises UnraidConnectionError."""
+        reset_err = aiohttp.ClientConnectionResetError(
+            "Cannot write to closing transport"
+        )
+        ws = MockWebSocket([reset_err])
+        ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
+
+        with pytest.raises(
+            UnraidConnectionError, match="Cannot write to closing transport"
+        ) as exc_info:
+            async for _ in ws_client.subscribe("subscription { test }"):
+                pass
+        assert exc_info.value.__cause__ is reset_err
         assert ws.closed
 
     async def test_malformed_ack(self, ws_client: UnraidClient) -> None:
@@ -459,6 +479,99 @@ class TestSubscribeErrors:
         sent = [json.loads(m) for m in ws._send_history]
         sub_id = next(m["id"] for m in sent if m["type"] == "subscribe")
         assert {"id": sub_id, "type": "complete"} in sent
+
+    async def test_receive_connection_reset_raises_connection_error(
+        self, ws_client: UnraidClient
+    ) -> None:
+        """Test ClientConnectionResetError in receive() raises UnraidConnectionError."""
+        ack = _ws_text_msg({"type": "connection_ack"})
+        reset_err = aiohttp.ClientConnectionResetError(
+            "Cannot write to closing transport"
+        )
+        ws = MockWebSocket([ack, reset_err])
+        ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
+
+        with pytest.raises(
+            UnraidConnectionError, match="Cannot write to closing transport"
+        ) as exc_info:
+            async for _ in ws_client.subscribe("subscription { test }"):
+                pass
+
+        assert exc_info.value.__cause__ is reset_err
+        assert ws.closed
+
+    async def test_subscribe_send_error_raises_connection_error(
+        self, ws_client: UnraidClient
+    ) -> None:
+        """Test subscribe send transport error raises UnraidConnectionError."""
+        ack = _ws_text_msg({"type": "connection_ack"})
+        reset_err = aiohttp.ClientConnectionResetError(
+            "Cannot write to closing transport"
+        )
+        ws = MockWebSocket([ack])
+
+        async def _send_str(data: str) -> None:
+            if json.loads(data).get("type") == "subscribe":
+                raise reset_err
+            ws._send_history.append(data)
+
+        ws.send_str = _send_str  # type: ignore[method-assign]
+        ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
+
+        with pytest.raises(
+            UnraidConnectionError, match="Cannot write to closing transport"
+        ) as exc_info:
+            async for _ in ws_client.subscribe("subscription { test }"):
+                pass
+
+        assert exc_info.value.__cause__ is reset_err
+        assert ws.closed
+
+    async def test_close_error_during_subscribe_cleanup_keeps_original(
+        self, ws_client: UnraidClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Test ws.close() failure during cleanup keeps the original error."""
+        ack = _ws_text_msg({"type": "connection_ack"})
+        reset_err = aiohttp.ClientConnectionResetError(
+            "Cannot write to closing transport"
+        )
+        ws = MockWebSocket([ack, reset_err])
+        ws.close = AsyncMock(  # type: ignore[method-assign]
+            side_effect=aiohttp.ClientConnectionResetError("close failed")
+        )
+        ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
+
+        with (
+            caplog.at_level("DEBUG", logger="unraid_api.client"),
+            pytest.raises(
+                UnraidConnectionError, match="Cannot write to closing transport"
+            ) as exc_info,
+        ):
+            async for _ in ws_client.subscribe_notification_added():
+                pass
+
+        assert exc_info.value.__cause__ is reset_err
+        ws.close.assert_awaited_once()
+        assert "Error closing WebSocket" in caplog.text
+
+    async def test_close_error_during_normal_teardown_is_suppressed(
+        self, ws_client: UnraidClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Test ws.close() failure during normal teardown does not propagate."""
+        ack = _ws_text_msg({"type": "connection_ack"})
+        complete = _ws_text_msg({"id": "test", "type": "complete"})
+        ws = MockWebSocket([ack, complete])
+        ws.close = AsyncMock(  # type: ignore[method-assign]
+            side_effect=aiohttp.ClientConnectionResetError("close failed")
+        )
+        ws_client._session.ws_connect = AsyncMock(return_value=ws)  # type: ignore[union-attr]
+
+        with caplog.at_level("DEBUG", logger="unraid_api.client"):
+            events = [e async for e in ws_client.subscribe("subscription { test }")]
+
+        assert events == []
+        ws.close.assert_awaited_once()
+        assert "Error closing WebSocket" in caplog.text
 
     async def test_cleanup_on_generator_break(self, ws_client: UnraidClient) -> None:
         """Test that WebSocket is cleaned up when consumer breaks early."""

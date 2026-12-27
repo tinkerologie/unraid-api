@@ -93,6 +93,7 @@ DEFAULT_HTTP_PORT = 80
 # Unraid's default Docker organizer root folder (DEFAULT_ORGANIZER_ROOT_ID upstream).
 DOCKER_ORGANIZER_ROOT_ID = "root"
 DEFAULT_HTTPS_PORT = 443
+_WS_TRANSPORT_ERRORS = (aiohttp.ClientError, ConnectionError)
 
 
 def _is_introspection_disabled(err: UnraidAPIError) -> bool:
@@ -982,21 +983,26 @@ class UnraidClient:
             raise UnraidTimeoutError(f"WebSocket connection timed out: {err}") from err
         except aiohttp.ClientSSLError as err:
             raise UnraidSSLError("SSL certificate verification failed") from err
-        except aiohttp.ClientError as err:
+        except _WS_TRANSPORT_ERRORS as err:
             raise UnraidConnectionError(f"WebSocket connection failed: {err}") from err
 
         # Close the socket if the handshake fails; subscribe() only owns it
         # once this method returns.
         try:
             # --- connection_init ---
-            await ws.send_str(
-                json.dumps(
-                    {
-                        "type": "connection_init",
-                        "payload": headers,
-                    }
+            try:
+                await ws.send_str(
+                    json.dumps(
+                        {
+                            "type": "connection_init",
+                            "payload": headers,
+                        }
+                    )
                 )
-            )
+            except _WS_TRANSPORT_ERRORS as err:
+                raise UnraidConnectionError(
+                    f"WebSocket error sending connection_init: {err}"
+                ) from err
 
             # --- wait for connection_ack ---
             try:
@@ -1004,6 +1010,10 @@ class UnraidClient:
             except TimeoutError as err:
                 raise UnraidTimeoutError(
                     f"No connection_ack received within {self._ws_receive_timeout}s"
+                ) from err
+            except _WS_TRANSPORT_ERRORS as err:
+                raise UnraidConnectionError(
+                    f"WebSocket connection lost during handshake: {err}"
                 ) from err
             if ack_msg.type in (
                 aiohttp.WSMsgType.CLOSE,
@@ -1079,15 +1089,20 @@ class UnraidClient:
             if variables:
                 subscribe_payload["variables"] = variables
 
-            await ws.send_str(
-                json.dumps(
-                    {
-                        "id": sub_id,
-                        "type": "subscribe",
-                        "payload": subscribe_payload,
-                    }
+            try:
+                await ws.send_str(
+                    json.dumps(
+                        {
+                            "id": sub_id,
+                            "type": "subscribe",
+                            "payload": subscribe_payload,
+                        }
+                    )
                 )
-            )
+            except _WS_TRANSPORT_ERRORS as err:
+                raise UnraidConnectionError(
+                    f"WebSocket error sending subscribe message: {err}"
+                ) from err
 
             # --- receive loop ---
             while True:
@@ -1097,6 +1112,10 @@ class UnraidClient:
                     raise UnraidTimeoutError(
                         "No message received on subscription for "
                         f"{self._ws_receive_timeout}s"
+                    ) from err
+                except _WS_TRANSPORT_ERRORS as err:
+                    raise UnraidConnectionError(
+                        f"WebSocket connection lost during subscription: {err}"
                     ) from err
 
                 if msg.type == aiohttp.WSMsgType.TEXT:
@@ -1142,7 +1161,10 @@ class UnraidClient:
                     await ws.send_str(json.dumps({"id": sub_id, "type": "complete"}))
                 except Exception:
                     _LOGGER.debug("Error sending complete message", exc_info=True)
-                await ws.close()
+                try:
+                    await ws.close()
+                except Exception:
+                    _LOGGER.debug("Error closing WebSocket", exc_info=True)
 
     # =========================================================================
     # Connection & Info Methods
