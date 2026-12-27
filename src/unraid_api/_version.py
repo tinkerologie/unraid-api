@@ -1,3 +1,3 @@
 """Version information for unraid-api."""
 
-__version__ = "1.16.3"
+__version__ = "1.16.4"
