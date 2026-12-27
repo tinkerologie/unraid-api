@@ -7,6 +7,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.16.4] - 2026-12-27
+
 ### Fixed
 
 - `UnraidClient.subscribe()` and `_ws_connect_and_init()` now raise `UnraidConnectionError` on `aiohttp.ClientError` and `ConnectionError` (for example, `ClientConnectionResetError` when the server closes a WebSocket connection). Subscription cleanup also logs `ws.close()` errors at the debug level so that transport errors do not propagate ([#203](https://github.com/tinkerologie/unraid-api/issues/203)).
@@ -625,7 +627,8 @@ Return dict/list for flexible access:
 - `PhysicalDisk`
 - `Notification`, `NotificationOverview`
 
-[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.3...HEAD
+[Unreleased]: https://github.com/tinkerologie/unraid-api/compare/v1.16.4...HEAD
+[1.16.4]: https://github.com/tinkerologie/unraid-api/compare/v1.16.3...v1.16.4
 [1.16.3]: https://github.com/tinkerologie/unraid-api/compare/v1.16.2...v1.16.3
 [1.16.2]: https://github.com/tinkerologie/unraid-api/compare/v1.16.1...v1.16.2
 [1.16.1]: https://github.com/tinkerologie/unraid-api/compare/v1.16.0...v1.16.1
