@@ -7,6 +7,11 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Remove `ready_for_review` from `.github/workflows/ci.yml` so that promoting a draft pull request does not run the full CI matrix again on the same commit.
+- Sharpen the ASD-STE100 documentation pointer and add the post-release `uv` cache-clear command in `AGENTS.md`.
+
 ## [1.16.4] - 2026-12-27
 
 ### Fixed

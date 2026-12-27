@@ -12,7 +12,7 @@
 | **Description** | Python client library and CLI for the Unraid GraphQL API. |
 | **Primary Consumer** | The [ha-unraid](https://github.com/tinkerologie/ha-unraid) Home Assistant integration |
 
-Use [ASD-STE100 Issue 9](docs/agents/documentation.md) for new or changed English documentation.
+Before you edit `CHANGELOG.md`, `README.md`, or files under `docs/`, read [docs/agents/documentation.md](docs/agents/documentation.md) (ASD-STE100 Issue 9).
 
 ## Mandatory Development Workflow for AI Agents
 
@@ -44,6 +44,8 @@ All AI coding agents must follow these steps.
 
 Use `uv` to manage dependencies. Run the tools above with `uv run`, for example
 `uv run pytest`. The pre-commit hooks run ruff, mypy and security checks.
+After a PyPI release, clear the `uv` package cache in downstream repositories
+before locking: `uv cache clean unraid-api && uv lock --upgrade-package unraid-api`.
 
 ```bash
 uv sync --all-extras                                                     # Setup
